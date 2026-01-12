@@ -8,7 +8,7 @@ import ConstantUI from '../util/ConstantUI'
 
 @Component
 struct Index {
-  private context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext
+  private context: common.UIAbilityContext = globalThis.abilityContext as common.UIAbilityContext
 
   @State serviceStarted: boolean = false
   @State btStateText: string = 'Bluetooth Status: UNKNOWN'
@@ -61,14 +61,18 @@ struct Index {
   }
 
   private startBluetoothListener(): void {
-    if (this.serviceStarted) return
+    if (this.serviceStarted) {
+      return
+      }
     this.serviceStarted = true
 
     try {
       const current = access.getState()
       const isOn = (current === access.BluetoothState.STATE_ON || current === access.BluetoothState.STATE_BLE_ON)
       this.btStateText = isOn ? 'Bluetooth Status: ON' : 'Bluetooth Status: OFF'
-      if (!isOn) this.notifyBluetoothRequired()
+      if (!isOn) {
+        this.notifyBluetoothRequired()
+      }
     } catch (e) {
       console.error('[BT] getState error:', (e as Error)?.message)
       this.btStateText = 'Bluetooth Status: UNKNOWN'
@@ -78,7 +82,9 @@ struct Index {
     const handler = (state: access.BluetoothState) => {
       const isOn = (state === access.BluetoothState.STATE_ON || state === access.BluetoothState.STATE_BLE_ON)
       this.btStateText = isOn ? 'Bluetooth Status: ON' : 'Bluetooth Status: OFF'
-      if (!isOn) this.notifyBluetoothRequired()
+      if (!isOn) {
+        this.notifyBluetoothRequired()
+      }
     }
     access.on('stateChange', handler)
     this.unsubscribeBT = () => {
@@ -95,12 +101,12 @@ struct Index {
   }
 
   private async startBackground(): Promise<void> {
-    const info: wantAgent.WantAgentInfo = {
+    let info: wantAgent.WantAgentInfo = {
       wants: [{
         bundleName: this.context.abilityInfo.bundleName,
         abilityName: this.context.abilityInfo.name
       }],
-      operationType: wantAgent.OperationType.START_ABILITY,
+      actionType: wantAgent.OperationType.START_ABILITY,
       requestCode: 0,
       wantAgentFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
     }
@@ -108,7 +114,7 @@ struct Index {
       const agent = await wantAgent.getWantAgent(info)
       await backgroundTaskManager.startBackgroundRunning(
         this.context,
-        backgroundTaskManager.BackgroundMode.DATA_TRANSFER, // basit arka plan modu
+        backgroundTaskManager.BackgroundMode.DATA_TRANSFER,
         agent
       )
       this.isBackgroundRunning = true
